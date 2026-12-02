@@ -2703,6 +2703,19 @@ class MainActivity : BaseActivity(),
                         qualities.values.map { it.toUri() }.toTypedArray()
                     )
                 }
+                // Season playlist for unknown players: MX-style video_list extras are a
+                // de-facto standard; players that don't know these keys simply ignore
+                // them, so it is safe to always attach them for custom players.
+                if (state.playlist.size > 1) {
+                    intent.putExtra(
+                        "video_list",
+                        state.playlist.map { it.url.toUri() }.toTypedArray()
+                    )
+                    intent.putExtra(
+                        "video_list.name",
+                        state.playlist.map { it.title ?: "" }.toTypedArray()
+                    )
+                }
             }
         }
     }
