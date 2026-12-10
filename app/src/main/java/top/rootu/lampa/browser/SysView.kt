@@ -93,16 +93,13 @@ class SysView(override val mainActivity: MainActivity, override val viewResId: I
             override fun shouldOverrideUrlLoading(view: WebView?, url: String?): Boolean {
                 debugLog("shouldOverrideUrlLoading(view, url) view $view url $url")
                 url?.let {
-                    // tg:// — Handle Telegram link
-                    if (it.startsWith("tg://")) {
-                        if (isTelegramInstalled(mainActivity)) {
-                            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
-                            mainActivity.startActivity(intent)
-                        } else {
-                            // App.toast("Telegram app is not installed. Get in on Google Play.")
-                            redirectToTelegramPlayStore()
-                        }
+                    // tg: / tg:// — Handle Telegram link (WebView canonicalizes tg:// to tg:)
+                    if (handleTelegramLink(it)) {
                         return true // Indicate that the URL has been handled
+                    }
+                    // t.me login landing page — hand it to the system, keep Lampa loaded
+                    if (handleTelegramWebLink(it)) {
+                        return true
                     }
                     // market:// — open system store chooser (Play/F-Droid/…)
                     if (it.startsWith("market://")) {
@@ -143,16 +140,13 @@ class SysView(override val mainActivity: MainActivity, override val viewResId: I
             ): Boolean {
                 debugLog("shouldOverrideUrlLoading(view, request) view $view request $request")
                 val url = request.url.toString()
-                // tg:// — Handle Telegram link
-                if (url.startsWith("tg://")) {
-                    if (isTelegramInstalled(mainActivity)) {
-                        val intent = Intent(Intent.ACTION_VIEW, request.url)
-                        mainActivity.startActivity(intent)
-                    } else {
-                        // App.toast("Telegram app is not installed. Get in on Google Play.")
-                        redirectToTelegramPlayStore()
-                    }
+                // tg: / tg:// — Handle Telegram link (WebView canonicalizes tg:// to tg:)
+                if (handleTelegramLink(url)) {
                     return true // Indicate that the URL has been handled
+                }
+                // t.me login landing page — hand it to the system, keep Lampa loaded
+                if (handleTelegramWebLink(url)) {
+                    return true
                 }
                 // market:// — open system store chooser (Play/F-Droid/…)
                 if (url.startsWith("market://")) {
@@ -184,6 +178,47 @@ class SysView(override val mainActivity: MainActivity, override val viewResId: I
                 //return super.shouldOverrideUrlLoading(view, request)
             }
 
+
+            // t.me/<bot>?start=tg_... is a landing page whose only job is to jump to
+            // tg://. Loading it in the main WebView replaces Lampa's document and
+            // destroys the JS that polls the login state, so nothing can refresh the
+            // page after the user confirms the login in Telegram. Hand it to the
+            // system browser/Telegram instead and keep Lampa alive.
+            private fun handleTelegramWebLink(url: String): Boolean {
+                if (!isTelegramWebUrl(url)) return false
+                try {
+                    mainActivity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                    debugLog("Telegram web link handed to system: $url")
+                } catch (e: ActivityNotFoundException) {
+                    debugLog("No activity for Telegram web link $url: ${e.message}")
+                    return false // let WebView do its best
+                }
+                return true
+            }
+
+            // Returns true for any tg: URL so WebView never tries to load it
+            // (that is what produced net::ERR_UNKNOWN_URL_SCHEME).
+            private fun handleTelegramLink(url: String): Boolean {
+                if (!isTelegramUrl(url)) return false
+                val normalized = normalizeTelegramUrl(url)
+                    ?: return true // bare "tg:" — nothing to open, but still swallow it
+                debugLog("Telegram link handled: $normalized")
+                if (isTelegramInstalled(mainActivity)) {
+                    try {
+                        mainActivity.startActivity(
+                            Intent(Intent.ACTION_VIEW, Uri.parse(normalized))
+                        )
+                    } catch (e: ActivityNotFoundException) {
+                        // Telegram is present but has no handler for this deep link.
+                        // Do not send the user to the store for an installed app.
+                        debugLog("No activity for Telegram link $normalized: ${e.message}")
+                    }
+                } else {
+                    // App.toast("Telegram app is not installed. Get in on Google Play.")
+                    redirectToTelegramPlayStore()
+                }
+                return true // Indicate that the URL has been handled
+            }
 
             private fun redirectToTelegramPlayStore() {
                 // Open the Telegram app page on the Play Store
@@ -406,5 +441,54 @@ class SysView(override val mainActivity: MainActivity, override val viewResId: I
             </body>
         </html>
         """.trimIndent()
+    }
+}
+
+/**
+ * Whether [url] uses the `tg` scheme.
+ *
+ * WebView canonicalizes `tg://resolve?...` into `tg:resolve?...` (a single colon),
+ * so the scheme — not the `tg://` prefix — must be matched. The scheme is the text
+ * before the first colon, which is exactly what `Uri.parse(url).scheme` returns;
+ * doing it on the String keeps this pure and unit testable on the JVM.
+ */
+internal fun isTelegramUrl(url: String): Boolean =
+    url.substringBefore(':', "").equals("tg", ignoreCase = true)
+
+/**
+ * Normalizes a Telegram deep link to the `tg://` form Telegram expects:
+ * `tg:resolve?x` and `tg://resolve?x` both become `tg://resolve?x`.
+ * Query and its encoding are kept verbatim.
+ *
+ * @return the normalized `tg://...` URL, or null when [url] is not a `tg` link
+ *         or carries no target at all (bare `tg:`).
+ */
+internal fun normalizeTelegramUrl(url: String): String? {
+    if (!isTelegramUrl(url)) return null
+    val rest = url.substringAfter(':', "").trimStart('/')
+    if (rest.isEmpty()) return null
+    return "tg://$rest"
+}
+
+/**
+ * Whether [url] is a t.me landing page carrying a Telegram login payload
+ * (`t.me/<bot>?start=tg_...`).
+ *
+ * Such a page only redirects to `tg://`; loading it in the main WebView replaces
+ * the Lampa document and kills the login polling, so it must be opened externally.
+ * Ordinary t.me links (channels, posts) are left to the WebView.
+ */
+internal fun isTelegramWebUrl(url: String): Boolean {
+    val rest = url.substringAfter("://", "")
+    if (!url.startsWith("http://", true) && !url.startsWith("https://", true)) return false
+    val host = rest.substringBefore('/').substringBefore('?').substringBefore('#').lowercase()
+    if (host != "t.me" && host != "telegram.me" && host != "telegram.dog") return false
+    val query = rest.substringAfter('?', "")
+    return query.split('&').any { param ->
+        val name = param.substringBefore('=')
+        name == "start" && (
+            param.substringAfter('=', "").startsWith("tg_") ||
+                param.substringAfter('=', "").startsWith("qr_")
+            )
     }
 }
