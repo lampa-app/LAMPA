@@ -216,7 +216,7 @@ dependencies {
     //noinspection GradleDependency 2.5.x last api16 compatible
     implementation 'org.conscrypt:conscrypt-android:2.5.3' // for TLS v1.3 on API < 29
     //noinspection GradleDependency 1.8+ fails on build with old gradle
-    implementation 'org.mozilla:rhino:1.7.15' // JavaScript to run PAC file to get correct proxies
+    implementation 'org.mozilla:rhino:1.9.2' // JavaScript to run PAC file to get correct proxies
     // crosswalk latest
     liteApi fileTree(dir: 'libs', include: ['xwalk_shared_library-23.53.589.4.aar'])
     ruStoreApi fileTree(dir: 'libs', include: ['xwalk_shared_library-23.53.589.4.aar'])
