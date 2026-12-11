@@ -114,14 +114,31 @@ class PlayerStateManager(context: Context) {
          * @property duration Total duration in seconds
          * @property percent Completion percentage
          * @property profile Quality profile ID
+         * @property card Card key from Lampa.Timeline.link() (e.g. "tv_1399"), keeps progress when the hash changes
+         * @property season Season number bound to [card] (series only)
+         * @property episode Episode number bound to [card] (series only)
          */
         data class Timeline(
             val hash: String,
             val time: Double,
             val duration: Double,
             val percent: Int,
-            val profile: Int? = null
-        )
+            val profile: Int? = null,
+            val card: String? = null,
+            val season: Int? = null,
+            val episode: Int? = null
+        ) {
+            /**
+             * Writes the card binding (card, season, episode) into [json].
+             * Lampa.Timeline.update() keeps season/episode only together with card.
+             */
+            fun putLink(json: JSONObject) {
+                val key = card ?: return
+                json.put("card", key)
+                season?.let { json.put("season", it) }
+                episode?.let { json.put("episode", it) }
+            }
+        }
 
         /**
          * Data class representing a subtitle track.
@@ -341,6 +358,7 @@ class PlayerStateManager(context: Context) {
                                 put("duration", timeline.duration)
                                 put("percent", timeline.percent)
                                 timeline.profile?.let { put("profile", it) }
+                                timeline.putLink(this)
                             })
                         }
                         item.quality?.let { quality ->
@@ -746,8 +764,21 @@ class PlayerStateManager(context: Context) {
                 }
             } catch (_: JSONException) {
                 null  // Fallback if profile exists but isn't an Int
-            }
+            },
+            // Binding to the card (Lampa.Timeline.link): absent in old states and third-party playlists
+            card = optString("card").takeIf { it.isNotEmpty() && it != "null" },
+            season = optIntOrNull("season"),
+            episode = optIntOrNull("episode")
         )
+    }
+
+    /**
+     * Reads an optional integer field: null if absent, null or not a number.
+     */
+    private fun JSONObject.optIntOrNull(name: String): Int? {
+        if (!has(name) || isNull(name)) return null
+        val value = optInt(name, Int.MIN_VALUE)
+        return value.takeIf { it != Int.MIN_VALUE }
     }
 
     /**
@@ -814,6 +845,7 @@ class PlayerStateManager(context: Context) {
             put("duration", duration)
             put("percent", percent)
             profile?.let { put("profile", profile) }
+            putLink(this)
         }
     }
 

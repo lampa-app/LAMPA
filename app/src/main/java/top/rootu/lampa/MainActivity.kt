@@ -1457,6 +1457,7 @@ class MainActivity : BaseActivity(),
                                         put("duration", timeline.duration)
                                         put("percent", timeline.percent)
                                         timeline.profile?.let { put("profile", it) }
+                                        timeline.putLink(this)
                                     })
                                     // Also ensure the current position is set
                                     put("position", timeline.time.toLong())
@@ -3588,7 +3589,11 @@ class MainActivity : BaseActivity(),
                 hash = item.timeline?.hash ?: "0",
                 time = if (ended) 0.0 else positionMillis / 1000.0,
                 duration = if (ended) 0.0 else durationMillis / 1000.0,
-                percent = if (ended) 100 else percent
+                percent = if (ended) 100 else percent,
+                // Keep the card binding: Lampa finds progress by it when the hash changes
+                card = item.timeline?.card,
+                season = item.timeline?.season,
+                episode = item.timeline?.episode
             )
         )
     }
@@ -3602,7 +3607,10 @@ class MainActivity : BaseActivity(),
                 hash = item.timeline?.hash ?: "0",
                 time = 0.0, // item.timeline?.duration ?: 0.0,
                 duration = 0.0, // item.timeline?.duration ?: 0.0,
-                percent = 100
+                percent = 100,
+                card = item.timeline?.card,
+                season = item.timeline?.season,
+                episode = item.timeline?.episode
             )
         )
     }
