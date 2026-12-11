@@ -182,7 +182,7 @@ dependencies {
     def webkitVersion = '1.8.0' // 1.8.0 - last api16 compatible
     //noinspection GradleDependency
     implementation "androidx.webkit:webkit:$webkitVersion"
-    def glideVersion = '5.0.5' // glide stable
+    def glideVersion = '5.0.7' // glide stable, 5.0.7 last ali16 compatible
     implementation "com.github.bumptech.glide:glide:${glideVersion}"
     implementation("com.github.bumptech.glide:okhttp3-integration:${glideVersion}") {
         exclude group: 'glide-parent'
@@ -206,15 +206,16 @@ dependencies {
     implementation "org.jetbrains.kotlinx:kotlinx-coroutines-android:$coroutinesVersion"
     //noinspection GradleDependency 2.10.x thorow java.lang.VerifyError on api17
     implementation 'com.google.code.gson:gson:2.9.1'
-    def lottieVersion = '6.4.1' // lottie loaders
-    //noinspection GradleDependency 6.6.2+ throw NullPointerException on build
+    def lottieVersion = '6.7.1' // lottie loaders
     implementation "com.airbnb.android:lottie:$lottieVersion"
     // Google Advertising ID (GAID) for VAST IFA; adds com.google.android.gms.permission.AD_ID
+    //noinspection GradleDependency 18.3 requires api 23
     implementation 'com.google.android.gms:play-services-ads-identifier:18.0.1'
     implementation 'info.guardianproject.netcipher:netcipher:2.1.0' // SSL / TLS
     implementation 'junit:junit:4.13.2' // For Crosswalk compatibility
+    //noinspection GradleDependency 2.5.x last api16 compatible
     implementation 'org.conscrypt:conscrypt-android:2.5.3' // for TLS v1.3 on API < 29
-    //noinspection GradleDependency 1.8.1 fails on build with old gradle
+    //noinspection GradleDependency 1.8+ fails on build with old gradle
     implementation 'org.mozilla:rhino:1.7.15' // JavaScript to run PAC file to get correct proxies
     // crosswalk latest
     liteApi fileTree(dir: 'libs', include: ['xwalk_shared_library-23.53.589.4.aar'])
