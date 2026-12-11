@@ -210,7 +210,7 @@ dependencies {
     implementation "com.airbnb.android:lottie:$lottieVersion"
     // Google Advertising ID (GAID) for VAST IFA; adds com.google.android.gms.permission.AD_ID
     //noinspection GradleDependency 18.3 requires api 23
-    implementation 'com.google.android.gms:play-services-ads-identifier:18.0.1'
+    implementation 'com.google.android.gms:play-services-ads-identifier:18.3.0'
     implementation 'info.guardianproject.netcipher:netcipher:2.1.0' // SSL / TLS
     implementation 'junit:junit:4.13.2' // For Crosswalk compatibility
     //noinspection GradleDependency 2.5.x last api16 compatible
