@@ -18,3 +18,20 @@ updates:
     open-pull-requests-limit: 5
     commit-message:
       prefix: "deps"
+    # Pinned on purpose: the app runs on API 16+ (see comments in app/build.gradle).
+    ignore:
+      # Gradle 8+/9 needs an AGP upgrade (jcenter() is removed in 9); stay on 7.6.x patches.
+      - dependency-name: "gradle-wrapper"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      # 2.10+ throws VerifyError on API 17.
+      - dependency-name: "com.google.code.gson:gson"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      # minSdk 21 (app minSdk is 16); newer releases drop old Android.
+      - dependency-name: "org.conscrypt:conscrypt-android"
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]
+      # Needs Kotlin 2.x; 1.7.3 is the last for Kotlin 1.8.22.
+      - dependency-name: "org.jetbrains.kotlinx:kotlinx-coroutines-android"
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]
+      # 1.1.0 requires AGP 8.1.1+.
+      - dependency-name: "androidx.tvprovider:tvprovider"
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]
