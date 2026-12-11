@@ -193,7 +193,7 @@ dependencies {
     def muiVersion = '1.11.0' // 1.11.0 - last api16 compatible
     //noinspection GradleDependency
     implementation "com.google.android.material:material:${muiVersion}"
-    def okhttpVersion = '3.12.13' // okhttp 3.12.13 - latest version for API < 21
+    def okhttpVersion = '5.5.1' // okhttp 3.12.13 - latest version for API < 21
     //noinspection GradleDependency
     implementation "com.squareup.okhttp3:okhttp:$okhttpVersion"
     //noinspection GradleDependency
