@@ -6,6 +6,8 @@ on:
     paths:
       - 'pvul-plugin/**'
       - 'index.html'
+      - 'providers.html'
+      - 'hub.html'
       - 'p.js'
       - 'pvul-providers*.json'
       - '.github/workflows/pages.yml'
