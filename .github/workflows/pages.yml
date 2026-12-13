@@ -6,6 +6,7 @@ on:
     paths:
       - 'pvul-plugin/**'
       - 'index.html'
+      - 'p.js'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 
