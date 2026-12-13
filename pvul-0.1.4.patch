@@ -1,0 +1,177 @@
+From c6fed099b1a6dd52877dc8d22226eb6a9b176fc2 Mon Sep 17 00:00:00 2001
+From: PVUL audit <audit@local>
+Date: Sun, 13 Dec 2026 21:10:15 +0000
+Subject: [PATCH] Fix input values regression, remove after:plugins, retry
+ until Lampa ready (0.1.4)
+
+- addParam: input params always get string values (Lampa update() dereferences values[name]); regression since 2c6a1b1
+- drop after:'plugins' so the menu entry does not vanish when plugins menu is disabled
+- retry Lampa API detection instead of latching the global guard
+- sync p.js and index.html to 0.1.4
+---
+ index.html                       |  2 +-
+ p.js                             | 35 ++++++++++++++++++++++----------
+ pvul-plugin/pvul-multi-source.js | 35 ++++++++++++++++++++++----------
+ 3 files changed, 49 insertions(+), 23 deletions(-)
+
+diff --git a/index.html b/index.html
+index 0e1bd45..de41ad3 100644
+--- a/index.html
++++ b/index.html
+@@ -1,2 +1,2 @@
+ <!doctype html>
+-<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PVUL CINEMA · LAMPAbyPVUL</title><style>body{margin:0;background:#0b0d13;color:#f3f5f7;font:16px system-ui;display:grid;min-height:100vh;place-items:center}.card{max-width:680px;margin:24px;padding:32px;background:#171b25;border:1px solid #303747;border-radius:20px}h1{margin:0 0 8px;color:#62d6c7}a{color:#62d6c7}code{overflow-wrap:anywhere;color:#d4d8e2}.muted{color:#aeb6c5}</style></head><body><main class="card"><h1>PVUL CINEMA</h1><p class="muted">LAMPAbyPVUL · Plugin distribution</p><h2>PVUL Multi Source 0.1.0</h2><p>Companion plugin foundation for Lampa.</p><p><a href="./pvul-plugin/pvul-multi-source.js">Open plugin JavaScript</a></p><p>Install URL:<br><code>https://smart222tech.github.io/LAMPAbyPVUL/pvul-plugin/pvul-multi-source.js</code></p><p class="muted">This foundation does not include third-party stream extraction. Authorized provider adapters are developed and verified separately.</p></main></body></html>
+\ No newline at end of file
++<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PVUL CINEMA · LAMPAbyPVUL</title><style>body{margin:0;background:#0b0d13;color:#f3f5f7;font:16px system-ui;display:grid;min-height:100vh;place-items:center}.card{max-width:680px;margin:24px;padding:32px;background:#171b25;border:1px solid #303747;border-radius:20px}h1{margin:0 0 8px;color:#62d6c7}a{color:#62d6c7}code{overflow-wrap:anywhere;color:#d4d8e2}.muted{color:#aeb6c5}</style></head><body><main class="card"><h1>PVUL CINEMA</h1><p class="muted">LAMPAbyPVUL · Plugin distribution</p><h2>PVUL Multi Source 0.1.4</h2><p>Companion plugin foundation for Lampa.</p><p><a href="./pvul-plugin/pvul-multi-source.js">Open plugin JavaScript</a></p><p>Install URL:<br><code>https://smart222tech.github.io/LAMPAbyPVUL/pvul-plugin/pvul-multi-source.js</code></p><p class="muted">This foundation does not include third-party stream extraction. Authorized provider adapters are developed and verified separately.</p></main></body></html>
+\ No newline at end of file
+diff --git a/p.js b/p.js
+index 55c2432..bc6c62e 100644
+--- a/p.js
++++ b/p.js
+@@ -1,6 +1,6 @@
+ /*
+  * PVUL MULTI SOURCE
+- * Version: 0.1.3
++ * Version: 0.1.4
+  * Settings shell + provider manifest configuration.
+  * No website scraping or stream extraction is implemented in this build.
+  */
+@@ -8,7 +8,7 @@
+     'use strict';
+ 
+     var ID = 'pvul_multi_source';
+-    var VERSION = '0.1.3';
++    var VERSION = '0.1.4';
+     var GLOBAL_GUARD = 'pvul_multi_source_loaded';
+ 
+     // Lampa may evaluate an installed extension more than once.
+@@ -36,6 +36,7 @@
+         };
+ 
+         if (type === 'select') param.param.values = values || {};
++        if (type === 'input') param.param.values = '';
+         if (type === 'input' && placeholder) param.param.placeholder = placeholder;
+ 
+         Lampa.SettingsApi.addParam(param);
+@@ -52,8 +53,7 @@
+             Lampa.SettingsApi.addComponent({
+                 component: ID,
+                 name: 'PVUL Multi Source',
+-                icon: '<svg width="44" height="44" viewBox="0 0 44 44" xmlns="http://www.w3.org/2000/svg"><rect x="3" y="3" width="38" height="38" rx="9" fill="#153d42"/><path d="M12 13h8c6 0 9 3 9 8s-3 8-9 8h-8V13zm7 11c2 0 3-1 3-3s-1-3-3-3h-2v6h2z" fill="#62d6c7"/><path d="M29 14h4v16h-4z" fill="#fff"/></svg>',
+-                after: 'plugins'
++                icon: '<svg width="44" height="44" viewBox="0 0 44 44" xmlns="http://www.w3.org/2000/svg"><rect x="3" y="3" width="38" height="38" rx="9" fill="#153d42"/><path d="M12 13h8c6 0 9 3 9 8s-3 8-9 8h-8V13zm7 11c2 0 3-1 3-3s-1-3-3-3h-2v6h2z" fill="#62d6c7"/><path d="M29 14h4v16h-4z" fill="#fff"/></svg>'
+             });
+ 
+             addParam('pvul_ms_language', 'select', 'Sprache / Язык',
+@@ -89,14 +89,27 @@
+     }
+ 
+     function start() {
+-        if (!window.Lampa || !Lampa.Listener) {
+-            log('waiting for Lampa API');
+-            return;
++        var attempts = 0;
++
++        function tryStart() {
++            if (window[ID + '_initialized']) return;
++            if (!window.Lampa || !Lampa.Listener || !Lampa.SettingsApi || !Lampa.Storage) {
++                attempts++;
++                if (attempts > 120) {
++                    log('Lampa APIs not available after retries');
++                    window[GLOBAL_GUARD] = false;
++                    return;
++                }
++                setTimeout(tryStart, 500);
++                return;
++            }
++            if (window.appready) init();
++            else Lampa.Listener.follow('app', function (event) {
++                if (event && event.type === 'ready') init();
++            });
+         }
+-        if (window.appready) init();
+-        else Lampa.Listener.follow('app', function (event) {
+-            if (event && event.type === 'ready') init();
+-        });
++
++        tryStart();
+     }
+ 
+     start();
+diff --git a/pvul-plugin/pvul-multi-source.js b/pvul-plugin/pvul-multi-source.js
+index 55c2432..bc6c62e 100644
+--- a/pvul-plugin/pvul-multi-source.js
++++ b/pvul-plugin/pvul-multi-source.js
+@@ -1,6 +1,6 @@
+ /*
+  * PVUL MULTI SOURCE
+- * Version: 0.1.3
++ * Version: 0.1.4
+  * Settings shell + provider manifest configuration.
+  * No website scraping or stream extraction is implemented in this build.
+  */
+@@ -8,7 +8,7 @@
+     'use strict';
+ 
+     var ID = 'pvul_multi_source';
+-    var VERSION = '0.1.3';
++    var VERSION = '0.1.4';
+     var GLOBAL_GUARD = 'pvul_multi_source_loaded';
+ 
+     // Lampa may evaluate an installed extension more than once.
+@@ -36,6 +36,7 @@
+         };
+ 
+         if (type === 'select') param.param.values = values || {};
++        if (type === 'input') param.param.values = '';
+         if (type === 'input' && placeholder) param.param.placeholder = placeholder;
+ 
+         Lampa.SettingsApi.addParam(param);
+@@ -52,8 +53,7 @@
+             Lampa.SettingsApi.addComponent({
+                 component: ID,
+                 name: 'PVUL Multi Source',
+-                icon: '<svg width="44" height="44" viewBox="0 0 44 44" xmlns="http://www.w3.org/2000/svg"><rect x="3" y="3" width="38" height="38" rx="9" fill="#153d42"/><path d="M12 13h8c6 0 9 3 9 8s-3 8-9 8h-8V13zm7 11c2 0 3-1 3-3s-1-3-3-3h-2v6h2z" fill="#62d6c7"/><path d="M29 14h4v16h-4z" fill="#fff"/></svg>',
+-                after: 'plugins'
++                icon: '<svg width="44" height="44" viewBox="0 0 44 44" xmlns="http://www.w3.org/2000/svg"><rect x="3" y="3" width="38" height="38" rx="9" fill="#153d42"/><path d="M12 13h8c6 0 9 3 9 8s-3 8-9 8h-8V13zm7 11c2 0 3-1 3-3s-1-3-3-3h-2v6h2z" fill="#62d6c7"/><path d="M29 14h4v16h-4z" fill="#fff"/></svg>'
+             });
+ 
+             addParam('pvul_ms_language', 'select', 'Sprache / Язык',
+@@ -89,14 +89,27 @@
+     }
+ 
+     function start() {
+-        if (!window.Lampa || !Lampa.Listener) {
+-            log('waiting for Lampa API');
+-            return;
++        var attempts = 0;
++
++        function tryStart() {
++            if (window[ID + '_initialized']) return;
++            if (!window.Lampa || !Lampa.Listener || !Lampa.SettingsApi || !Lampa.Storage) {
++                attempts++;
++                if (attempts > 120) {
++                    log('Lampa APIs not available after retries');
++                    window[GLOBAL_GUARD] = false;
++                    return;
++                }
++                setTimeout(tryStart, 500);
++                return;
++            }
++            if (window.appready) init();
++            else Lampa.Listener.follow('app', function (event) {
++                if (event && event.type === 'ready') init();
++            });
+         }
+-        if (window.appready) init();
+-        else Lampa.Listener.follow('app', function (event) {
+-            if (event && event.type === 'ready') init();
+-        });
++
++        tryStart();
+     }
+ 
+     start();
+-- 
+2.43.0
+
