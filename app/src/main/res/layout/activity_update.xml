@@ -100,6 +100,7 @@
         android:layout_marginRight="20dp"
         android:layout_marginBottom="90dp"
         android:fadingEdgeLength="40dp"
+        android:focusable="true"
         android:requiresFadingEdge="vertical">
 
         <TextView
