@@ -143,9 +143,6 @@
                 'PVUL-Manifest im Format pvul.providers.v1. Standardmäßig wird der PVUL-Katalog geladen.',
                 DEFAULT_MANIFEST, null, DEFAULT_MANIFEST);
 
-            addParam('pvul_ms_reload', 'trigger', 'Provider-Katalog neu laden',
-                'Lädt das konfigurierte HTTPS-Manifest erneut.', false);
-
             window[ID + '_initialized'] = true;
             window.pvul_multi_source_ready = true;
             window.pvul_multi_source_reload = loadManifest;
