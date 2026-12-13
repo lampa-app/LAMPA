@@ -1,14 +1,20 @@
 /*
- * PVUL MULTI SOURCE — compatibility hotfix
- * Version: 0.1.2
- * Settings API uses only standard Lampa controls: trigger, select, input.
+ * PVUL MULTI SOURCE
+ * Version: 0.1.3
+ * Settings shell + provider manifest configuration.
+ * No website scraping or stream extraction is implemented in this build.
  */
 (function () {
     'use strict';
 
     var ID = 'pvul_multi_source';
-    var VERSION = '0.1.2';
-    var registered = false;
+    var VERSION = '0.1.3';
+    var GLOBAL_GUARD = 'pvul_multi_source_loaded';
+
+    // Lampa may evaluate an installed extension more than once.
+    // A window-level guard prevents duplicate SettingsApi registrations.
+    if (window[GLOBAL_GUARD]) return;
+    window[GLOBAL_GUARD] = true;
 
     function log(message, error) {
         if (window.console && console.log) console.log('[PVUL Multi Source] ' + message, error || '');
@@ -22,19 +28,21 @@
         } catch (e) { log('notification failed', e); }
     }
 
-    function addParam(name, type, title, description, defaultValue, values) {
+    function addParam(name, type, title, description, defaultValue, values, placeholder) {
         var param = {
             component: ID,
             param: { name: name, type: type, default: defaultValue },
             field: { name: title, description: description || '' }
         };
-        if (type === 'input') param.param.values = '';
-        if (values) param.param.values = values;
+
+        if (type === 'select') param.param.values = values || {};
+        if (type === 'input' && placeholder) param.param.placeholder = placeholder;
+
         Lampa.SettingsApi.addParam(param);
     }
 
     function init() {
-        if (registered) return;
+        if (window[ID + '_initialized']) return;
         if (!window.Lampa || !Lampa.SettingsApi || !Lampa.Storage) {
             log('required Lampa APIs are unavailable');
             return;
@@ -54,26 +62,29 @@
                 });
 
             addParam('pvul_ms_quality', 'select', 'Bevorzugte Qualität',
-                'Wird von kompatiblen Anbietern verwendet.', 'auto', {
+                'Wird nur von kompatiblen, angebundenen Anbietern verwendet.', 'auto', {
                     auto: 'Automatisch', '1080': '1080p', '720': '720p', '480': '480p'
                 });
 
-            addParam('pvul_ms_manifest', 'input', 'Provider-Manifest (optional)',
-                'HTTPS-Adresse eines eigenen, autorisierten Provider-Manifests.', '');
+            addParam('pvul_ms_manifest', 'input', 'Provider-Manifest URL (JSON)',
+                'Nur die HTTPS-Adresse einer PVUL-Manifestdatei im JSON-Format. Keine normale Film-Webseiten-Adresse eintragen. Der Manifest-Loader ist in dieser Version noch nicht aktiviert.',
+                '', null, 'https://example.org/providers.json');
 
             addParam('pvul_ms_external', 'trigger', 'Offizielle Anbieter-Webseiten erlauben',
                 'Erlaubt künftig das Öffnen offizieller Anbieter-Webseiten. Aktiviert keine Stream-Extraktion.', false);
 
             addParam('pvul_ms_notice', 'trigger', 'Kompatibilitätsmodus aktiv',
-                'PVUL Multi Source ' + VERSION + ' verwendet nur Standard-Einstellungen der Lampa-API. Noch keine Videoquellen verbunden.', true);
+                'PVUL Multi Source ' + VERSION + ' ist geladen. Provider-Adapter und Videoquellen sind noch nicht verbunden.', true);
 
-            registered = true;
+            window[ID + '_initialized'] = true;
             window.pvul_multi_source_ready = true;
             log('initialized ' + VERSION);
             notify('PVUL Multi Source ' + VERSION + ' geladen');
         } catch (e) {
+            // Permit retry after a genuine initialization failure.
+            window[GLOBAL_GUARD] = false;
             log('initialization error', e);
-            notify('PVUL Multi Source: Fehler beim Initialisieren — siehe Plugin-Update');
+            notify('PVUL Multi Source: Fehler beim Initialisieren');
         }
     }
 
