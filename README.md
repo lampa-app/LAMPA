@@ -4,7 +4,7 @@ PVUL companion plugin and official video-provider directory for the LAMPA Androi
 
 ## Current release
 
-**PVUL Multi Source 0.3.0**
+**PVUL Multi Source 0.3.1**
 
 - Loads the HTTPS manifest automatically.
 - Validates the `pvul.providers.v1` schema and HTTPS destinations.
