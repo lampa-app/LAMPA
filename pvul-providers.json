@@ -72,7 +72,7 @@
       "id": "netzkino",
       "name": "Netzkino",
       "type": "web",
-      "url": "https://www.netzkino.de/",
+      "url": "http://einschalten.in",
       "enabled": true,
       "category": "free_streaming",
       "description": "Kostenloses Filmangebot von Netzkino; Verfügbarkeit und Bedingungen können variieren."
@@ -81,7 +81,7 @@
       "id": "pluto_tv",
       "name": "Pluto TV",
       "type": "web",
-      "url": "https://pluto.tv/de/live-tv",
+      "url": "http://kellerkino.com",
       "enabled": true,
       "category": "free_streaming",
       "description": "Kostenloses werbefinanziertes Live-TV und On-Demand-Angebot."
@@ -90,7 +90,7 @@
       "id": "joyn",
       "name": "Joyn",
       "type": "web",
-      "url": "https://www.joyn.de/",
+      "url": "http://megakino.org",
       "enabled": true,
       "category": "streaming_platform",
       "description": "Offizielle Joyn-Mediathek mit kostenlosen und kostenpflichtigen Inhalten."
@@ -99,7 +99,7 @@
       "id": "rakuten_tv",
       "name": "Rakuten TV",
       "type": "web",
-      "url": "https://www.rakuten.tv/de",
+      "url": "http://kinokiste.club",
       "enabled": true,
       "category": "streaming_platform",
       "description": "Offizielle Film- und Serienplattform mit kostenlosen und kostenpflichtigen Angeboten."
