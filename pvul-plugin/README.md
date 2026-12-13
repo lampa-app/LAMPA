@@ -1,4 +1,4 @@
-# PVUL MULTI SOURCE 0.3.0
+# PVUL MULTI SOURCE 0.3.1
 
 Single-install Lampa companion plugin for the LAMPAbyPVUL Android / Android TV build.
 
