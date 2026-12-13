@@ -1,0 +1,8 @@
+{
+  "schema": "pvul.providers.v1",
+  "version": 1,
+  "name": "PVUL CINEMA Provider Catalog",
+  "updated": "2026-12-13",
+  "description": "Official PVUL provider catalog. Only compatible provider adapters can be activated by the app.",
+  "providers": []
+}
