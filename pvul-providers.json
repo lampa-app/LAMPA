@@ -1,8 +1,72 @@
 {
   "schema": "pvul.providers.v1",
   "version": 1,
-  "name": "PVUL CINEMA Provider Catalog",
-  "updated": "2026-12-13",
-  "description": "Official PVUL provider catalog. Only compatible provider adapters can be activated by the app.",
-  "providers": []
+  "name": "PVUL CINEMA — Official & Open Video Providers",
+  "updated": "2026-12-14",
+  "description": "Curated directory of official public broadcasters, video platforms and openly accessible film archives. These are destinations, not promises of embedded playback.",
+  "providers": [
+    {
+      "id": "ard_mediathek",
+      "name": "ARD Mediathek",
+      "type": "web",
+      "url": "https://www.ardmediathek.de/",
+      "enabled": true,
+      "category": "public_broadcast",
+      "description": "Offizielle Mediathek der ARD."
+    },
+    {
+      "id": "zdf_mediathek",
+      "name": "ZDF Mediathek",
+      "type": "web",
+      "url": "https://www.zdf.de/",
+      "enabled": true,
+      "category": "public_broadcast",
+      "description": "Offizielle Mediathek des ZDF."
+    },
+    {
+      "id": "arte",
+      "name": "ARTE",
+      "type": "web",
+      "url": "https://www.arte.tv/de/",
+      "enabled": true,
+      "category": "public_broadcast",
+      "description": "Offizielles Kultur- und Filmangebot von ARTE."
+    },
+    {
+      "id": "3sat",
+      "name": "3sat",
+      "type": "web",
+      "url": "https://www.3sat.de/",
+      "enabled": true,
+      "category": "public_broadcast",
+      "description": "Offizielle Mediathek von 3sat."
+    },
+    {
+      "id": "kika",
+      "name": "KiKA",
+      "type": "web",
+      "url": "https://www.kika.de/",
+      "enabled": true,
+      "category": "public_broadcast",
+      "description": "Offizielle Kinder- und Jugendmediathek."
+    },
+    {
+      "id": "internet_archive",
+      "name": "Internet Archive — Feature Films",
+      "type": "web",
+      "url": "https://archive.org/details/feature_films",
+      "enabled": true,
+      "category": "public_domain_archive",
+      "description": "Filmarchiv mit frei zugänglichen Titeln; Lizenzbedingungen je Film beachten."
+    },
+    {
+      "id": "youtube",
+      "name": "YouTube",
+      "type": "web",
+      "url": "https://www.youtube.com/",
+      "enabled": true,
+      "category": "video_platform",
+      "description": "Offizielle Videoplattform; Rechte und Verfügbarkeit hängen vom jeweiligen Kanal ab."
+    }
+  ]
 }
