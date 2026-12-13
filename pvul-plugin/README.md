@@ -1,33 +1,29 @@
-# PVUL MULTI SOURCE
+# PVUL MULTI SOURCE 0.3.0
 
 Single-install Lampa companion plugin for the LAMPAbyPVUL Android / Android TV build.
 
-## Current release: 0.1.0 (foundation)
-
-This first release adds a dedicated **PVUL Multi Source** section under Lampa Settings → Extensions. It provides language and preferred-quality settings, an optional provider-manifest field, and a clear integration status.
-
-**Important:** this is a plugin foundation, not a streaming-source bundle. It does not currently scrape Kellerkino, Megakino, Kinokiste, einschalten.in, extract protected streams, or bypass DRM/paywalls. No source is represented as playable until an authorized adapter has been implemented and tested.
+## Features
+- Loads the default HTTPS provider manifest automatically.
+- Validates the `pvul.providers.v1` schema and HTTPS destinations.
+- Caches the last valid manifest for offline fallback.
+- Adds one settings action per enabled provider.
+- Opens official provider portals through the AndroidJS browser bridge.
+- Provides buttons for the provider directory, PVUL Online Hub and manifest refresh.
 
 ## Install
+1. Open Lampa → Einstellungen → Erweiterungen → Plugin hinzufügen.
+2. Add `https://smart222tech.github.io/LAMPAbyPVUL/pvul-plugin/pvul-multi-source.js`.
+3. Confirm and restart Lampa.
+4. Open Einstellungen → PVUL Multi Source. The provider list loads automatically.
 
-1. Open Lampa.
-2. Go to **Einstellungen → Erweiterungen → Plugin hinzufügen**.
-3. Add this URL:
-   `https://smart222tech.github.io/LAMPAbyPVUL/pvul-plugin/pvul-multi-source.js`
-4. Confirm installation and restart Lampa.
-5. Open **Einstellungen → Erweiterungen → PVUL Multi Source**.
+## Hosted resources
+- Manifest: https://smart222tech.github.io/LAMPAbyPVUL/pvul-providers.json
+- Directory: https://smart222tech.github.io/LAMPAbyPVUL/providers.html
+- Hub: https://smart222tech.github.io/LAMPAbyPVUL/hub.html
 
-## APK
+## Scope and limitations
+This version links to official ARD, ZDF, ARTE, 3sat, KiKA, YouTube and Internet Archive portals. The providers control availability, regional rights, authentication and playback. A portal link is not a claim of native embedded playback in Lampa.
 
-The Android app and this JavaScript plugin are separate deliverables:
-- Plugin changes are delivered from GitHub Pages; once installed, the plugin can be updated at the same URL without reinstalling the APK.
-- Changes to WebView/XWalk networking, native ad/tracker filtering, startup behavior, or Android permissions require a new APK.
+The plugin does not scrape protected streaming websites, extract protected streams, bypass DRM/paywalls, or automatically execute unreviewed third-party JavaScript modules.
 
-## Native privacy filtering
-
-A proper network filter must be implemented in the Android WebView and evaluated separately for Crosswalk. A JavaScript plugin cannot reliably block all subresource requests. The plugin intentionally does not claim that ad blocking is active.
-
-## Development
-
-- Plugin source: `pvul-plugin/pvul-multi-source.js`
-- Hosted URL: `https://smart222tech.github.io/LAMPAbyPVUL/pvul-plugin/pvul-multi-source.js`
+The plugin and Android APK are separate deliverables. These changes publish through GitHub Pages; native Android bridge changes require a new APK.
