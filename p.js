@@ -1,4 +1,4 @@
-/* PVUL MULTI SOURCE 0.3.0 — official provider portal directory; no scraping or third-party JS execution. */
+/* PVUL MULTI SOURCE 0.3.1 — official provider portal directory; no scraping or third-party JS execution. */
 (function () {
 'use strict';
 var ID='pvul_multi_source', GUARD='pvul_multi_source_loaded';
@@ -7,7 +7,7 @@ var CATALOG_PAGE='https://smart222tech.github.io/LAMPAbyPVUL/providers.html';
 var HUB_PAGE='https://smart222tech.github.io/LAMPAbyPVUL/hub.html';
 var CACHE_KEY='pvul_ms_manifest_cache', registered={};
 
-function log(message,error){try{console.log('[PVUL Multi Source 0.3.0] '+message,error||'');}catch(e){}}
+function log(message,error){try{console.log('[PVUL Multi Source 0.3.1] '+message,error||'');}catch(e){}}
 function notify(message){try{if(window.Lampa&&Lampa.Noty&&typeof Lampa.Noty.show==='function')Lampa.Noty.show(message);}catch(e){log('notification failed',e);}}
 function openExternal(url){
  if(!/^https:\/\//i.test(String(url||''))){notify('PVUL: Ungültige HTTPS-Adresse');return;}
@@ -71,9 +71,7 @@ function init(){
  if(window[ID+'_initialized']||!window.Lampa||!Lampa.SettingsApi||!Lampa.Storage)return;
  try{
   Lampa.SettingsApi.addComponent({component:ID,name:'PVUL Multi Source',icon:'<svg width="44" height="44" viewBox="0 0 44 44" xmlns="http://www.w3.org/2000/svg"><rect x="3" y="3" width="38" height="38" rx="9" fill="#153d42"/><path d="M12 13h8c6 0 9 3 9 8s-3 8-9 8h-8V13zm7 11c2 0 3-1 3-3s-1-3-3-3h-2v6h2z" fill="#62d6c7"/><path d="M29 14h4v16h-4z" fill="#fff"/></svg>'});
-  Lampa.SettingsApi.addParam({component:ID,param:{name:'pvul_ms_language',type:'select',values:{de:'Deutsch',en:'English',ru:'Русский',uk:'Українська'},default:'de'},field:{name:'Sprache / Язык',description:'Sprache der PVUL-Erweiterung.'}});
-  Lampa.SettingsApi.addParam({component:ID,param:{name:'pvul_ms_quality',type:'select',values:{auto:'Automatisch','1080':'1080p','720':'720p','480':'480p'},default:'auto'},field:{name:'Bevorzugte Qualität',description:'Präferenz für kompatible Player.'}});
-  Lampa.SettingsApi.addParam({component:ID,param:{name:'pvul_ms_manifest',type:'input',values:'',default:DEFAULT_MANIFEST,placeholder:DEFAULT_MANIFEST},field:{name:'Provider-Manifest URL (JSON)',description:'HTTPS-Manifest im Format pvul.providers.v1.'}});
+    Lampa.SettingsApi.addParam({component:ID,param:{name:'pvul_ms_manifest',type:'input',values:'',default:DEFAULT_MANIFEST,placeholder:DEFAULT_MANIFEST},field:{name:'Provider-Manifest URL (JSON)',description:'HTTPS-Manifest im Format pvul.providers.v1.'},onChange:function(){loadManifest().catch(function(){});}});
   addButton('pvul_ms_catalog','Provider-Katalog öffnen','Offizielle Videoportale und frei zugängliche Filmarchive anzeigen.',function(){openExternal(CATALOG_PAGE);});
   addButton('pvul_ms_hub','PVUL Online Hub öffnen','PVUL-Projektseite und Installationsinformationen öffnen.',function(){openExternal(HUB_PAGE);});
   addButton('pvul_ms_reload','Provider-Katalog neu laden','Lädt das konfigurierte HTTPS-Manifest erneut.',function(){loadManifest().catch(function(){});});
