@@ -1,13 +1,13 @@
 /*
  * PVUL MULTI SOURCE — compatibility hotfix
- * Version: 0.1.1
+ * Version: 0.1.2
  * Settings API uses only standard Lampa controls: trigger, select, input.
  */
 (function () {
     'use strict';
 
     var ID = 'pvul_multi_source';
-    var VERSION = '0.1.1';
+    var VERSION = '0.1.2';
     var registered = false;
 
     function log(message, error) {
@@ -28,6 +28,7 @@
             param: { name: name, type: type, default: defaultValue },
             field: { name: title, description: description || '' }
         };
+        if (type === 'input') param.param.values = '';
         if (values) param.param.values = values;
         Lampa.SettingsApi.addParam(param);
     }
