@@ -14,16 +14,17 @@
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["id", "name", "type"],
+        "required": ["id", "name", "type", "url"],
         "properties": {
           "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._-]{1,63}$" },
           "name": { "type": "string", "minLength": 1 },
-          "type": { "type": "string", "minLength": 1 },
+          "type": { "const": "web" },
           "url": { "type": "string", "pattern": "^https://" },
           "enabled": { "type": "boolean" },
+          "category": { "type": "string" },
           "description": { "type": "string" }
         },
-        "additionalProperties": true
+        "additionalProperties": false
       }
     }
   },
