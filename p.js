@@ -1,6 +1,6 @@
 /*
  * PVUL MULTI SOURCE
- * Version: 0.1.3
+ * Version: 0.1.4
  * Settings shell + provider manifest configuration.
  * No website scraping or stream extraction is implemented in this build.
  */
@@ -8,7 +8,7 @@
     'use strict';
 
     var ID = 'pvul_multi_source';
-    var VERSION = '0.1.3';
+    var VERSION = '0.1.4';
     var GLOBAL_GUARD = 'pvul_multi_source_loaded';
 
     // Lampa may evaluate an installed extension more than once.
@@ -36,6 +36,7 @@
         };
 
         if (type === 'select') param.param.values = values || {};
+        if (type === 'input') param.param.values = '';
         if (type === 'input' && placeholder) param.param.placeholder = placeholder;
 
         Lampa.SettingsApi.addParam(param);
@@ -52,8 +53,7 @@
             Lampa.SettingsApi.addComponent({
                 component: ID,
                 name: 'PVUL Multi Source',
-                icon: '<svg width="44" height="44" viewBox="0 0 44 44" xmlns="http://www.w3.org/2000/svg"><rect x="3" y="3" width="38" height="38" rx="9" fill="#153d42"/><path d="M12 13h8c6 0 9 3 9 8s-3 8-9 8h-8V13zm7 11c2 0 3-1 3-3s-1-3-3-3h-2v6h2z" fill="#62d6c7"/><path d="M29 14h4v16h-4z" fill="#fff"/></svg>',
-                after: 'plugins'
+                icon: '<svg width="44" height="44" viewBox="0 0 44 44" xmlns="http://www.w3.org/2000/svg"><rect x="3" y="3" width="38" height="38" rx="9" fill="#153d42"/><path d="M12 13h8c6 0 9 3 9 8s-3 8-9 8h-8V13zm7 11c2 0 3-1 3-3s-1-3-3-3h-2v6h2z" fill="#62d6c7"/><path d="M29 14h4v16h-4z" fill="#fff"/></svg>'
             });
 
             addParam('pvul_ms_language', 'select', 'Sprache / Язык',
@@ -89,14 +89,27 @@
     }
 
     function start() {
-        if (!window.Lampa || !Lampa.Listener) {
-            log('waiting for Lampa API');
-            return;
+        var attempts = 0;
+
+        function tryStart() {
+            if (window[ID + '_initialized']) return;
+            if (!window.Lampa || !Lampa.Listener || !Lampa.SettingsApi || !Lampa.Storage) {
+                attempts++;
+                if (attempts > 120) {
+                    log('Lampa APIs not available after retries');
+                    window[GLOBAL_GUARD] = false;
+                    return;
+                }
+                setTimeout(tryStart, 500);
+                return;
+            }
+            if (window.appready) init();
+            else Lampa.Listener.follow('app', function (event) {
+                if (event && event.type === 'ready') init();
+            });
         }
-        if (window.appready) init();
-        else Lampa.Listener.follow('app', function (event) {
-            if (event && event.type === 'ready') init();
-        });
+
+        tryStart();
     }
 
     start();
