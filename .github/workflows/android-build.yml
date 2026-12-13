@@ -1,0 +1,39 @@
+name: Build LAMPAbyPVUL APK
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'app/**'
+      - 'gradle/**'
+      - 'gradlew'
+      - '*.gradle'
+      - '*.gradle.kts'
+      - '.github/workflows/android-build.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Make Gradle wrapper executable
+        run: chmod +x ./gradlew
+      - name: Build Lite debug APK
+        run: ./gradlew --no-daemon assembleLiteDebug
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: LAMPAbyPVUL-lite-debug
+          path: app/build/outputs/apk/lite/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
