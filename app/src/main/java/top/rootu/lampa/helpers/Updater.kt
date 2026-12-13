@@ -81,18 +81,10 @@ object Updater {
     }
 
     fun getOverview(): Spanned {
-        var ret = ""
-
-        releases?.forEach { rel ->
-            if (isNewerVersion(rel.tag_name)) {
-                ret += "<font color='white'><b>${rel.tag_name}</b></font> <br>"
-                ret += "<i>${rel.body.replace("\r\n", "<br/>")}</i><br/><br/>"
-            } else {
-                ret += "${rel.tag_name}<br>"
-                ret += "<i>${rel.body.replace("\r\n", "<br/>")}</i><br/><br/>"
-            }
-        }
-        return HtmlCompat.fromHtml(ret.trim(), HtmlCompat.FROM_HTML_MODE_LEGACY)
+        val html = releases.orEmpty()
+            .filter { isNewerVersion(it.tag_name) }
+            .joinToString("") { Changelog.toHtml(it.tag_name, it.published_at, it.body, true) }
+        return HtmlCompat.fromHtml(html.trim(), HtmlCompat.FROM_HTML_MODE_LEGACY)
     }
 
     // Integer segments: "12.10".toDouble() == 12.1, so 1.12.9 looked newer than 1.12.10.
