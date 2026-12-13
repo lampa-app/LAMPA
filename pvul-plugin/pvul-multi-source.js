@@ -1,23 +1,23 @@
 /*
  * PVUL MULTI SOURCE
- * Version: 0.1.4
- * Settings shell + provider manifest configuration.
- * No website scraping or stream extraction is implemented in this build.
+ * Version: 0.2.0
+ * Loads and validates the hosted PVUL provider manifest.
+ * This catalog bootstrap does not scrape websites or extract streams.
  */
 (function () {
     'use strict';
 
     var ID = 'pvul_multi_source';
-    var VERSION = '0.1.4';
-    var GLOBAL_GUARD = 'pvul_multi_source_loaded';
+    var VERSION = '0.2.0';
+    var GUARD = 'pvul_multi_source_loaded';
+    var DEFAULT_MANIFEST = 'https://smart222tech.github.io/LAMPAbyPVUL/pvul-providers.json';
+    var CACHE_KEY = 'pvul_ms_manifest_cache';
 
-    // Lampa may evaluate an installed extension more than once.
-    // A window-level guard prevents duplicate SettingsApi registrations.
-    if (window[GLOBAL_GUARD]) return;
-    window[GLOBAL_GUARD] = true;
+    if (window[GUARD]) return;
+    window[GUARD] = true;
 
     function log(message, error) {
-        if (window.console && console.log) console.log('[PVUL Multi Source] ' + message, error || '');
+        try { console.log('[PVUL Multi Source] ' + message, error || ''); } catch (e) {}
     }
 
     function notify(message) {
@@ -34,12 +34,85 @@
             param: { name: name, type: type, default: defaultValue },
             field: { name: title, description: description || '' }
         };
-
         if (type === 'select') param.param.values = values || {};
         if (type === 'input') param.param.values = '';
         if (type === 'input' && placeholder) param.param.placeholder = placeholder;
-
         Lampa.SettingsApi.addParam(param);
+    }
+
+    function getManifestUrl() {
+        var value = '';
+        try { value = Lampa.Storage.get('pvul_ms_manifest') || ''; } catch (e) {}
+        value = String(value).trim();
+        return value || DEFAULT_MANIFEST;
+    }
+
+    function validateManifest(data) {
+        if (!data || typeof data !== 'object' || Array.isArray(data)) {
+            throw new Error('Manifest ist kein JSON-Objekt');
+        }
+        if (data.schema !== 'pvul.providers.v1') {
+            throw new Error('Unbekanntes Manifest-Schema (erwartet pvul.providers.v1)');
+        }
+        if (!Array.isArray(data.providers)) {
+            throw new Error('Manifest enthält kein providers-Array');
+        }
+        var ids = {};
+        data.providers.forEach(function (provider, index) {
+            if (!provider || typeof provider !== 'object') {
+                throw new Error('Ungültiger Provider-Eintrag #' + (index + 1));
+            }
+            if (!/^[a-z0-9][a-z0-9._-]{1,63}$/.test(String(provider.id || ''))) {
+                throw new Error('Ungültige Provider-ID #' + (index + 1));
+            }
+            if (ids[provider.id]) throw new Error('Doppelte Provider-ID: ' + provider.id);
+            ids[provider.id] = true;
+            if (!provider.name || typeof provider.name !== 'string') {
+                throw new Error('Provider-Name fehlt: ' + provider.id);
+            }
+            if (provider.enabled !== false && (!provider.type || typeof provider.type !== 'string')) {
+                throw new Error('Provider-Typ fehlt: ' + provider.id);
+            }
+            if (provider.url && !/^https:\/\//i.test(provider.url)) {
+                throw new Error('Nur HTTPS-Provider-URLs sind erlaubt: ' + provider.id);
+            }
+        });
+        return data;
+    }
+
+    function loadManifest() {
+        var url = getManifestUrl();
+        if (!/^https:\/\//i.test(url)) {
+            notify('PVUL: Manifest muss eine HTTPS-Adresse sein');
+            return Promise.reject(new Error('HTTPS required'));
+        }
+        if (typeof window.fetch !== 'function') {
+            notify('PVUL: Dieser WebView unterstützt den Manifest-Loader nicht');
+            return Promise.reject(new Error('fetch unavailable'));
+        }
+
+        return window.fetch(url, { method: 'GET', cache: 'no-store' })
+            .then(function (response) {
+                if (!response.ok) throw new Error('HTTP ' + response.status);
+                return response.json();
+            })
+            .then(function (json) {
+                var manifest = validateManifest(json);
+                try {
+                    Lampa.Storage.set(CACHE_KEY, manifest);
+                    Lampa.Storage.set('pvul_ms_manifest_last_ok', Date.now());
+                } catch (e) { log('cache write failed', e); }
+                window.pvul_multi_source_manifest = manifest;
+                window.pvul_multi_source_providers = manifest.providers;
+                log('manifest loaded; providers=' + manifest.providers.length);
+                notify('PVUL Multi Source: Katalog geladen (' + manifest.providers.length + ')');
+                return manifest;
+            })
+            .catch(function (error) {
+                log('manifest load failed', error);
+                notify('PVUL Multi Source: Manifest konnte nicht geladen werden');
+                throw error;
+            });
     }
 
     function init() {
@@ -62,42 +135,38 @@
                 });
 
             addParam('pvul_ms_quality', 'select', 'Bevorzugte Qualität',
-                'Wird nur von kompatiblen, angebundenen Anbietern verwendet.', 'auto', {
+                'Wird von kompatiblen Anbietern verwendet.', 'auto', {
                     auto: 'Automatisch', '1080': '1080p', '720': '720p', '480': '480p'
                 });
 
             addParam('pvul_ms_manifest', 'input', 'Provider-Manifest URL (JSON)',
-                'Nur die HTTPS-Adresse einer PVUL-Manifestdatei im JSON-Format. Keine normale Film-Webseiten-Adresse eintragen. Der Manifest-Loader ist in dieser Version noch nicht aktiviert.',
-                '', null, 'https://example.org/providers.json');
+                'PVUL-Manifest im Format pvul.providers.v1. Standardmäßig wird der PVUL-Katalog geladen.',
+                DEFAULT_MANIFEST, null, DEFAULT_MANIFEST);
 
-            addParam('pvul_ms_external', 'trigger', 'Offizielle Anbieter-Webseiten erlauben',
-                'Erlaubt künftig das Öffnen offizieller Anbieter-Webseiten. Aktiviert keine Stream-Extraktion.', false);
-
-            addParam('pvul_ms_notice', 'trigger', 'Kompatibilitätsmodus aktiv',
-                'PVUL Multi Source ' + VERSION + ' ist geladen. Provider-Adapter und Videoquellen sind noch nicht verbunden.', true);
+            addParam('pvul_ms_reload', 'trigger', 'Provider-Katalog neu laden',
+                'Lädt das konfigurierte HTTPS-Manifest erneut.', false);
 
             window[ID + '_initialized'] = true;
             window.pvul_multi_source_ready = true;
+            window.pvul_multi_source_reload = loadManifest;
             log('initialized ' + VERSION);
-            notify('PVUL Multi Source ' + VERSION + ' geladen');
-        } catch (e) {
-            // Permit retry after a genuine initialization failure.
-            window[GLOBAL_GUARD] = false;
-            log('initialization error', e);
-            notify('PVUL Multi Source: Fehler beim Initialisieren');
+            loadManifest().catch(function () {});
+        } catch (error) {
+            window[GUARD] = false;
+            log('initialization error', error);
+            notify('PVUL Multi Source: Initialisierungsfehler');
         }
     }
 
     function start() {
         var attempts = 0;
-
         function tryStart() {
             if (window[ID + '_initialized']) return;
             if (!window.Lampa || !Lampa.Listener || !Lampa.SettingsApi || !Lampa.Storage) {
                 attempts++;
                 if (attempts > 120) {
-                    log('Lampa APIs not available after retries');
-                    window[GLOBAL_GUARD] = false;
+                    log('Lampa APIs unavailable after retries');
+                    window[GUARD] = false;
                     return;
                 }
                 setTimeout(tryStart, 500);
@@ -108,7 +177,6 @@
                 if (event && event.type === 'ready') init();
             });
         }
-
         tryStart();
     }
 
