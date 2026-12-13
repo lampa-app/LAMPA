@@ -1,25 +1,39 @@
-<p align="center" style="text-align: center">
-  <img src="https://github.com/yumata/lampa/blob/main/img/logo-icon.svg" width="25%"><br/>
-</p>
-  <br/>
-<p align="center">
-  LAMPA client browser for Android and Android TV
-  <br/>
-  <br/>
-  <a href="https://github.com/lampa-app/LAMPA/issues">
-    <img src="https://img.shields.io/badge/contributions-welcome-brightgreen.svg?style=flat" alt="CodeFactor" />
-  </a>
-  <a href="https://github.com/lampa-app/LAMPA/actions/workflows/android.yml" rel="nofollow">
-    <img src="https://img.shields.io/github/actions/workflow/status/lampa-app/LAMPA/android.yml?logo=Github" alt="Build" />
-  </a>
-  <a href="https://github.com/lampa-app/LAMPA/tags" rel="nofollow">
-    <img alt="GitHub tag (latest SemVer pre-release)" src="https://img.shields.io/github/v/tag/lampa-app/LAMPA?include_prereleases&label=version"/>
-  </a>
-</p>
-<p align="center">
-System requirements: Android 4.1+ (API level 16+)
-</p>
+# LAMPAbyPVUL — PVUL CINEMA
 
-### Last release links:
-- [Release page](https://github.com/lampa-app/LAMPA/releases/latest)
-- [Direct apk download link](https://github.com/lampa-app/LAMPA/releases/latest/download/app-lite-release.apk)
+PVUL companion plugin and official video-provider directory for the LAMPA Android / Android TV client.
+
+## Current release
+
+**PVUL Multi Source 0.3.0**
+
+- Loads the HTTPS manifest automatically.
+- Validates the `pvul.providers.v1` schema and HTTPS destinations.
+- Caches the last valid manifest for offline fallback.
+- Adds provider buttons to Lampa Settings → PVUL Multi Source.
+- Opens official provider portals using the Android bridge.
+- Does not execute third-party JavaScript modules or scrape protected streaming sites.
+
+## Install
+
+1. Open Lampa → Einstellungen → Erweiterungen → Plugin hinzufügen.
+2. Add:
+   `https://smart222tech.github.io/LAMPAbyPVUL/pvul-plugin/pvul-multi-source.js`
+3. Restart Lampa.
+4. Open Einstellungen → PVUL Multi Source.
+5. The provider manifest is loaded automatically.
+
+## Hosted files
+
+- Plugin: https://smart222tech.github.io/LAMPAbyPVUL/pvul-plugin/pvul-multi-source.js
+- Manifest: https://smart222tech.github.io/LAMPAbyPVUL/pvul-providers.json
+- Schema: https://smart222tech.github.io/LAMPAbyPVUL/pvul-providers.schema.json
+- Provider catalog: https://smart222tech.github.io/LAMPAbyPVUL/providers.html
+- Online Hub: https://smart222tech.github.io/LAMPAbyPVUL/hub.html
+
+## Provider scope
+
+The directory currently links to official ARD, ZDF, ARTE, 3sat, KiKA, YouTube and Internet Archive pages. Availability and playback are controlled by each provider. A portal link is not a claim that embedded playback inside Lampa is supported.
+
+## Android app vs plugin
+
+The JavaScript plugin and Android APK are separate deliverables. These provider directory changes are published through GitHub Pages; Android bridge changes would require a new APK.
