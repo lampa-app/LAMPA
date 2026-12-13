@@ -67,6 +67,51 @@
       "enabled": true,
       "category": "video_platform",
       "description": "Offizielle Videoplattform; Rechte und Verfügbarkeit hängen vom jeweiligen Kanal ab."
+    },
+    {
+      "id": "netzkino",
+      "name": "Netzkino",
+      "type": "web",
+      "url": "https://www.netzkino.de/",
+      "enabled": true,
+      "category": "free_streaming",
+      "description": "Kostenloses Filmangebot von Netzkino; Verfügbarkeit und Bedingungen können variieren."
+    },
+    {
+      "id": "pluto_tv",
+      "name": "Pluto TV",
+      "type": "web",
+      "url": "https://pluto.tv/de/live-tv",
+      "enabled": true,
+      "category": "free_streaming",
+      "description": "Kostenloses werbefinanziertes Live-TV und On-Demand-Angebot."
+    },
+    {
+      "id": "joyn",
+      "name": "Joyn",
+      "type": "web",
+      "url": "https://www.joyn.de/",
+      "enabled": true,
+      "category": "streaming_platform",
+      "description": "Offizielle Joyn-Mediathek mit kostenlosen und kostenpflichtigen Inhalten."
+    },
+    {
+      "id": "rakuten_tv",
+      "name": "Rakuten TV",
+      "type": "web",
+      "url": "https://www.rakuten.tv/de",
+      "enabled": true,
+      "category": "streaming_platform",
+      "description": "Offizielle Film- und Serienplattform mit kostenlosen und kostenpflichtigen Angeboten."
+    },
+    {
+      "id": "plex",
+      "name": "Plex",
+      "type": "web",
+      "url": "https://watch.plex.tv/",
+      "enabled": true,
+      "category": "free_streaming",
+      "description": "Offizielles kostenloses werbefinanziertes Streaming-Angebot und persönliche Medienplattform."
     }
   ]
 }
