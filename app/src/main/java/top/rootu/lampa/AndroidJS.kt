@@ -645,13 +645,20 @@ class AndroidJS(private val mainActivity: MainActivity, private val browser: Bro
     private fun injectLampaClientHeaders(url: String, headers: JSONObject) {
         if (!AppAttestation.shouldInjectClientHeaders(url, MainActivity.LAMPA_URL)) return
 
+        // Plugins share this bridge: never trust page-supplied identity headers.
+        headers.keys().asSequence().toList().filter {
+            val k = it.lowercase(Locale.ROOT)
+            k == "referer" || k == "origin" || k.startsWith("x-lampa-")
+        }.forEach { headers.remove(it) }
+
         AppAttestation.buildClientHeaders(mainActivity).forEach { (key, value) ->
-            headers.putIfAbsentIgnoreCase(key, value)
+            headers.putSafe(key, value)
         }
 
         val referer = MainActivity.LAMPA_URL.trim().trimEnd('/')
         if (referer.isNotEmpty()) {
-            headers.putIfAbsentIgnoreCase("Referer", referer)
+            headers.putSafe("Referer", referer)
+            headers.putSafe(AppAttestation.HEADER_ORIGIN, referer)
         }
 
         debugLog(
@@ -662,20 +669,6 @@ class AndroidJS(private val mainActivity: MainActivity, private val browser: Bro
                 "Referer=$referer, " +
                 "${AppAttestation.HEADER_CERT_SHA256}=${AppAttestation.signingCertSha256(mainActivity)}"
         )
-    }
-
-    private fun JSONObject.putIfAbsentIgnoreCase(key: String, value: Any) {
-        if (hasIgnoreCase(key)) return
-        putSafe(key, value)
-    }
-
-    private fun JSONObject.hasIgnoreCase(key: String): Boolean {
-        val needle = key.lowercase(Locale.ROOT)
-        val it = keys()
-        while (it.hasNext()) {
-            if (it.next().lowercase(Locale.ROOT) == needle) return true
-        }
-        return false
     }
 
     private fun JSONObject.putSafe(key: String, value: Any) = try {

@@ -35,6 +35,7 @@ object AppAttestation {
     const val HEADER_INSTALLER = "X-Lampa-Installer"
     const val HEADER_PLATFORM = "X-Lampa-Platform"
     const val HEADER_REPO = "X-Lampa-Repo"
+    const val HEADER_ORIGIN = "X-Lampa-Origin"
     const val HEADER_CERT_SHA256 = "X-Lampa-Cert-SHA256"
 
     // CUB apex + old mirrors from lampa-source Manifest.cub_mirrors / old_mirrors.
