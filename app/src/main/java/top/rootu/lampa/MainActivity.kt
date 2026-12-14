@@ -3222,10 +3222,9 @@ class MainActivity : BaseActivity(),
             intent.apply {
                 putExtra("forcename", currentItem.title ?: fallbackTitle)
                 currentItem.subtitles?.takeIf { it.isNotEmpty() }?.let { subtitles ->
-                    putStringArrayListExtra(
-                        "asussrtlist",
-                        subtitles.map { it.url.toUri().toString() }.toCollection(ArrayList())
-                    )
+                    val subUrls = subtitles.map { encodeUrlIfNeeded(it.url) }
+                    putExtra("forcedsrt", subUrls.first())
+                    putStringArrayListExtra("asussrtlist", ArrayList(subUrls))
                 }
                 if (isIPTV) {
                     putExtra("forcelive", true)
