@@ -35,3 +35,22 @@ updates:
       # 1.1.0 requires AGP 8.1.1+.
       - dependency-name: "androidx.tvprovider:tvprovider"
         update-types: ["version-update:semver-minor", "version-update:semver-major"]
+      # Rhino 1.8+ fails to build with this Gradle/AGP (dexing error).
+      - dependency-name: "org.mozilla:rhino"
+      # 18.3+ requires API 23 (minSdk is 16).
+      - dependency-name: "com.google.android.gms:play-services-ads-identifier"
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]
+      # Last API 16 compatible releases (see "last api16 compatible" notes in app/build.gradle).
+      # okhttp 4+ needs API 21; Glide 5.0.8+ needs compileSdk 37. Variable-based
+      # versions are matched by both the variable name and the artifact group.
+      - dependency-name: "okhttpVersion"
+      - dependency-name: "com.squareup.okhttp3:*"
+      - dependency-name: "glideVersion"
+      - dependency-name: "com.github.bumptech.glide:*"
+      - dependency-name: "androidx.appcompat:appcompat"
+      - dependency-name: "androidx.constraintlayout:constraintlayout"
+      - dependency-name: "androidx.core:core-ktx"
+      - dependency-name: "androidx.lifecycle:*"
+      - dependency-name: "androidx.vectordrawable:vectordrawable"
+      - dependency-name: "androidx.webkit:webkit"
+      - dependency-name: "com.google.android.material:material"
