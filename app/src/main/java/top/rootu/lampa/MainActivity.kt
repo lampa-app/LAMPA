@@ -268,7 +268,6 @@ class MainActivity : BaseActivity(),
 		var useKodiPlaylist: Boolean = true
         var proxyTmdbEnabled: Boolean = false
         var lampaActivity: String = "{}" // JSON
-        lateinit var urlAdapter: ArrayAdapter<String>
 
         private var instance: java.lang.ref.WeakReference<MainActivity>? = null
 
@@ -1823,7 +1822,6 @@ class MainActivity : BaseActivity(),
 
     fun showUrlInputDialog(msg: String = "") {
         val mainActivity = this
-        urlAdapter = UrlAdapter(mainActivity)
         val inputManager = getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager
 
         @SuppressLint("InflateParams")
@@ -1880,7 +1878,7 @@ class MainActivity : BaseActivity(),
                 tilt?.isErrorEnabled = true
                 tilt?.error = msg
             }
-            setAdapter(urlAdapter)
+            setAdapter(UrlAdapter(this@MainActivity))
             // Handle popup and overlayed buttons visibility
             onPopupVisibilityChanged = { isOverlay ->
                 try {
