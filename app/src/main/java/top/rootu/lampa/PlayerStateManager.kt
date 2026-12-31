@@ -26,6 +26,7 @@ class PlayerStateManager(context: Context) {
         const val MAX_CACHED_STATES = 5
         const val MAX_DAYS_CACHE = 30  // Days to store states
         const val TAG = "PlayerStateManager"
+        const val LAUNCHED_ACTIVITY_KEY = "launched_activity"
     }
 
     private val prefs =
@@ -201,6 +202,14 @@ class PlayerStateManager(context: Context) {
 
         return state
     }
+
+    /**
+     * Activity JSON of the last player launch. The states are persisted, but the key to find the
+     * right one is not, and the process may be killed while the player is in front.
+     */
+    var launchedActivity: String?
+        get() = prefs.getString(LAUNCHED_ACTIVITY_KEY, null)
+        set(value) = prefs.edit().putString(LAUNCHED_ACTIVITY_KEY, value).apply()
 
     /**
      * Gets the current playback state for an activity.

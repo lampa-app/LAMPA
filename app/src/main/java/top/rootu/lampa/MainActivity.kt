@@ -307,6 +307,11 @@ class MainActivity : BaseActivity(),
         playerStateManager = PlayerStateManager(this).apply {
             purgeOldStates()
         }
+        // Restored after the process was killed behind the player: its result comes in onStart(),
+        // before the page can report the activity again.
+        if (savedInstanceState != null && lampaActivity == "{}") {
+            playerStateManager.launchedActivity?.let { lampaActivity = it }
+        }
         instance = java.lang.ref.WeakReference(this)
 
         setupActivity()
@@ -2533,6 +2538,7 @@ class MainActivity : BaseActivity(),
                             playActivity
                         )
                         // Launch Player
+                        playerStateManager.launchedActivity = playActivity
                         launchPlayer(it)
                     } else {
                         // Show player selection dialog
