@@ -399,7 +399,10 @@ class SysView(override val mainActivity: MainActivity, override val viewResId: I
     }
 
     override fun canGoBack(): Boolean {
-        return browser?.canGoBack() == true
+        // WebView.canGoBack() skips the entries a page adds before the first user gesture, and after
+        // a deep link those are the only ones: Back did nothing until another key was pressed
+        if (isDestroyed) return false
+        return (browser?.copyBackForwardList()?.currentIndex ?: 0) > 0
     }
 
     override fun goBack() {
