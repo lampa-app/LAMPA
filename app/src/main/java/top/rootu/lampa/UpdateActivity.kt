@@ -18,7 +18,9 @@ import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import top.rootu.lampa.helpers.hideSystemUI
@@ -67,7 +69,7 @@ class UpdateActivity : BaseActivity() {
         findViewById<ProgressBar>(R.id.pbUpdate).visibility = View.VISIBLE
         lifecycleScope.launch(Dispatchers.IO) {
             if (!Updater.check())
-                finish()
+                withContext(Dispatchers.Main) { finish() }
         }
         findViewById<ProgressBar>(R.id.pbUpdate).visibility = View.GONE
 
@@ -87,9 +89,9 @@ class UpdateActivity : BaseActivity() {
         findViewById<Button>(R.id.btnUpdate)?.setOnClickListener {
             it.isEnabled = false
             lifecycleScope.launch(Dispatchers.IO) {
-                if (update())
-                    finish()
+                val updated = update()
                 withContext(Dispatchers.Main) {
+                    if (updated) finish()
                     it.isEnabled = true
                 }
             }
@@ -104,8 +106,10 @@ class UpdateActivity : BaseActivity() {
             progressBar.isIndeterminate = false
             findViewById<TextView>(R.id.tvUpdateInfo).setText(R.string.update_loading)
         }
+        val context = currentCoroutineContext()
         try {
             Updater.installNewVersion { prc ->
+                context.ensureActive() // the screen was closed: stop here, don't open the installer
                 Handler(Looper.getMainLooper()).post {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N)
                         progressBar.setProgress(prc, true)

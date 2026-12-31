@@ -165,13 +165,15 @@ object Updater {
                         }
                         connection?.disconnect()
                     } catch (e: Exception) {
-                        e.printStackTrace()
+                        file.delete() // incomplete, must not reach the installer
+                        throw e
                     }
                 }
             }
         }
     }
 
+    /** Throws if the download fails. [onProgress] may throw to stop it; nothing is installed then. */
     fun installNewVersion(onProgress: ((prc: Int) -> Unit)?) {
         val ctx = App.context
         if (newVersion == null && !check())
