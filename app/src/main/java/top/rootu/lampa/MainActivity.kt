@@ -155,6 +155,7 @@ class MainActivity : BaseActivity(),
     private lateinit var loaderView: LottieAnimationView
     private lateinit var resultLauncher: ActivityResultLauncher<Intent>
     private lateinit var speechLauncher: ActivityResultLauncher<Intent>
+    private var onMicPermissionGranted: (() -> Unit)? = null // set while the voice dialog waits
     private lateinit var progressIndicator: LinearProgressIndicator
     private lateinit var playerStateManager: PlayerStateManager
 
@@ -361,6 +362,21 @@ class MainActivity : BaseActivity(),
         if (browserInitComplete && !(isPlayerLaunching && keepPlayerConnection))
             browser?.pauseTimers()
         super.onPause()
+    }
+
+    override fun onStop() {
+        stopSpeech() // don't keep the microphone in the background
+        super.onStop()
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == PermHelpers.REQUEST_MIC && hasMicPermissions(this))
+            onMicPermissionGranted?.invoke()
     }
 
     override fun onDestroy() {
@@ -2198,8 +2214,16 @@ class MainActivity : BaseActivity(),
                         }
                     }
                 }
+            dialog.setOnDismissListener {
+                onMicPermissionGranted = null
+                stopSpeech()
+            }
             // show fullscreen dialog
             showFullScreenDialog(dialog)
+            onMicPermissionGranted = {
+                btnVoice?.isEnabled = true
+                btnVoice?.performClick()
+            }
             // run voice search
             btnVoice?.performClick()
         }
@@ -2257,6 +2281,17 @@ class MainActivity : BaseActivity(),
             }
             // Clear the not focusable flag after the dialog is shown
             window?.clearFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE)
+        }
+    }
+
+    private fun stopSpeech() {
+        try {
+            Speech.getInstance()?.apply {
+                if (isListening) stopListening()
+                // stopListening() ignores calls right after the start
+                if (isListening) shutdown()
+            }
+        } catch (_: IllegalStateException) { // was never started
         }
     }
 
