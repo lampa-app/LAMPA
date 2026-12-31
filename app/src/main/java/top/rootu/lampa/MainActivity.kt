@@ -1436,7 +1436,7 @@ class MainActivity : BaseActivity(),
                 openLampaContent(activityJson, delay) // needed to match state
                 delay(delay.milliseconds) // need to sure content loaded and activity stored
                 if (intent.getBooleanExtra("android.intent.extra.START_PLAYBACK", false)) {
-                    val card = getCardFromActivity(activityJson) ?: return@launch
+                    val card = getCardFromActivity(activityJson, pageCard = true) ?: return@launch
                     val state = playerStateManager.findStateByCard(card) ?: return@launch
                     // val matchingStates = playerStateManager.findMatchingStates(activityJson)
                     // playerStateManager.debugKeyMatching(activityJson)
@@ -2465,7 +2465,9 @@ class MainActivity : BaseActivity(),
                 jsonObject.optString("title", if (isIPTV) "LAMPA TV" else "LAMPA video")
             // The card sent with the play request names this video; the stored activity is only as
             // fresh as the last storage event and can still be the page before.
-            val card = getCard(jsonObject.optJSONObject("card")) ?: getCardFromActivity(playActivity)
+            // Trailers start from the card page too, but have no timeline: they are not the title itself
+            val card = getCard(jsonObject.optJSONObject("card"))
+                ?: getCardFromActivity(playActivity, pageCard = jsonObject.has("timeline"))
 
             // Headers handling
             var headers = prepareHeaders(jsonObject)
@@ -3631,9 +3633,17 @@ class MainActivity : BaseActivity(),
                 } == true
     }
 
-    private fun getCardFromActivity(activityJson: String?): LampaCard? {
+    /**
+     * Torrents and online sources keep the title in `movie`, the card page itself in `card`.
+     *
+     * @param pageCard use `card` as well. Opened by a link, it holds an id only and is not enough
+     */
+    private fun getCardFromActivity(activityJson: String?, pageCard: Boolean = false): LampaCard? {
         return try {
-            getCard(JSONObject(activityJson ?: return null).optJSONObject("movie"))
+            val activity = JSONObject(activityJson ?: return null)
+            getCard(activity.optJSONObject("movie") ?: activity.optJSONObject("card")?.takeIf {
+                pageCard && (it.has("title") || it.has("name"))
+            })
         } catch (e: JSONException) {
             logDebug("Invalid activity JSON: ${e.message}")
             null
