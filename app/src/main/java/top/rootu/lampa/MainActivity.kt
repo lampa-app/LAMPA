@@ -49,6 +49,7 @@ import androidx.appcompat.widget.SwitchCompat
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.withResumed
 import com.airbnb.lottie.LottieAnimationView
 import com.google.android.material.floatingactionbutton.FloatingActionButton
 import com.google.android.material.progressindicator.LinearProgressIndicator
@@ -1466,7 +1467,9 @@ class MainActivity : BaseActivity(),
                                 put("from_state", true)
                             }
                             // logDebug("playJsonObj ${playJsonObj.toString(2)}")
-                            runPlayer(playJsonObj, "", activityJson)
+                            // onNewIntent() runs before onResume(), which ends the player session:
+                            // launch only once resumed, or the session is over before it starts.
+                            withResumed { runPlayer(playJsonObj, "", activityJson) }
                         }
 
                         else -> {
