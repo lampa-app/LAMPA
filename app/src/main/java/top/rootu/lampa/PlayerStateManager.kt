@@ -3,6 +3,7 @@ package top.rootu.lampa
 import android.content.Context
 import android.util.Log
 import com.google.gson.Gson
+import com.google.gson.JsonParser
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
@@ -15,6 +16,41 @@ import java.security.MessageDigest
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 import kotlin.text.isNotEmpty
+
+private val QUALITY_URL_SCHEME_REGEX = Regex("^[A-Za-z][A-Za-z0-9+.-]*://.+")
+
+/**
+ * Parses a Lampa `quality` JSON object into a map of quality labels to playable stream URLs.
+ *
+ * Lampa plugins supply quality entries either as plain URL strings or as objects
+ * (`{"label": "HD", "url": "https://..."}` or callback-only `{"label": "FHD"}` where the JS
+ * `call` function is dropped by `JSON.stringify`). Plain `JSONObject.getString()` would
+ * stringify nested objects into `{"label":"..."}` and send malformed URLs to external players.
+ */
+internal fun parseQualityMap(json: String?): Map<String, String> {
+    if (json.isNullOrBlank()) return emptyMap()
+    val root = try {
+        JsonParser.parseString(json)
+    } catch (_: Exception) {
+        return emptyMap()
+    }
+    if (!root.isJsonObject) return emptyMap()
+    val result = LinkedHashMap<String, String>()
+    for ((key, value) in root.asJsonObject.entrySet()) {
+        if (key.isBlank() || value == null || value.isJsonNull) continue
+        val rawUrl = when {
+            value.isJsonPrimitive && value.asJsonPrimitive.isString -> value.asString
+            value.isJsonObject -> value.asJsonObject.get("url")
+                ?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isString }
+                ?.asString
+            else -> null
+        }?.trim()
+        if (!rawUrl.isNullOrEmpty() && QUALITY_URL_SCHEME_REGEX.matches(rawUrl)) {
+            result[key] = rawUrl
+        }
+    }
+    return result
+}
 
 /**
  * Manages playback states for media items, including current position, playlist, and other metadata.
@@ -731,7 +767,7 @@ class PlayerStateManager(context: Context) {
             title = optString("title").takeIf { it.isNotEmpty() },
             thumbnail = optString("thumbnail").takeIf { it.isNotEmpty() },
             timeline = optJSONObject("timeline")?.toTimeline(),
-            quality = optJSONObject("quality")?.toQualityMap(),
+            quality = optJSONObject("quality")?.toQualityMap()?.takeIf { it.isNotEmpty() },
             subtitles = optJSONArray("subtitles")?.toSubtitles(),
             segments = optJSONObject("segments")?.toString(),
 
@@ -787,7 +823,7 @@ class PlayerStateManager(context: Context) {
      * @return Map of quality names to URLs
      */
     private fun JSONObject.toQualityMap(): Map<String, String> {
-        return keys().asSequence().associateWith { getString(it) }
+        return parseQualityMap(toString())
     }
 
     /**
