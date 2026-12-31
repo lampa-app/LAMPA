@@ -26,7 +26,12 @@ class PlaybackService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         startForeground(NOTIF_ID, buildNotification())
+        startPending = false
         debugLog(TAG, "started")
+        if (stopRequested) {
+            stopRequested = false
+            stopSelf()
+        }
         return START_NOT_STICKY
     }
 
@@ -62,7 +67,13 @@ class PlaybackService : Service() {
         private const val CHANNEL_ID = "playback_keepalive"
         private const val NOTIF_ID = 42
 
+        // Both are touched on the main thread only.
+        private var startPending = false // start requested, startForeground() not called yet
+        private var stopRequested = false // stop() came while the start was pending
+
         fun start(context: Context) {
+            stopRequested = false
+            startPending = true
             try {
                 val intent = Intent(context, PlaybackService::class.java)
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
@@ -70,11 +81,20 @@ class PlaybackService : Service() {
                 else
                     context.startService(intent)
             } catch (e: Exception) {
+                startPending = false
                 debugLog(TAG, "start failed: ${e.message}")
             }
         }
 
+        /**
+         * Android 8+ crashes the app when a service started with startForegroundService() is
+         * stopped before it called startForeground(), so an early stop waits for that call.
+         */
         fun stop(context: Context) {
+            if (startPending) {
+                stopRequested = true
+                return
+            }
             try {
                 context.stopService(Intent(context, PlaybackService::class.java))
             } catch (e: Exception) {
