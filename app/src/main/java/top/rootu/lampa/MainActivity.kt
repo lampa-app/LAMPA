@@ -148,6 +148,7 @@ class MainActivity : BaseActivity(),
     // Local properties
     private var mXWalkUpdater: MyXWalkUpdater? = null
     private var mXWalkInitializer: XWalkInitializer? = null
+    private val surfacePulseHandler = Handler(Looper.getMainLooper())
     private var browser: Browser? = null
     private var browserInitComplete = false
     private var isMenuVisible = false
@@ -183,6 +184,7 @@ class MainActivity : BaseActivity(),
         private const val RESULT_VIMU_ERROR = 4
         private const val JS_SUCCESS = "SUCCESS"
         private const val JS_FAILURE = "FAILED"
+        private const val EXTRA_SURFACE_PULSE = "surface_pulse"
         private const val IP4_DIG = "([01]?\\d?\\d|2[0-4]\\d|25[0-5])"
         private const val IP4_REGEX = "(${IP4_DIG}\\.){3}${IP4_DIG}"
         private const val IP6_DIG = "[0-9A-Fa-f]{1,4}"
@@ -324,6 +326,8 @@ class MainActivity : BaseActivity(),
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        // Our own pulse from useCrossWalk(): keep the real intent, the page may not have got it yet
+        if (intent.getBooleanExtra(EXTRA_SURFACE_PULSE, false)) return
         setIntent(intent) // getIntent() should always return the most recent
         logDebug("onNewIntent() processIntent")
         processIntent(intent)
@@ -367,6 +371,7 @@ class MainActivity : BaseActivity(),
         // A destroyed activity may linger before GC, so the weak reference alone would still hand it
         // reports. Only our own: a newer activity may already have registered itself.
         if (instance?.get() === this) instance = null
+        surfacePulseHandler.removeCallbacksAndMessages(null)
         PlaybackService.stop(this)
         if (browserInitComplete) {
             browser?.apply {
@@ -576,10 +581,13 @@ class MainActivity : BaseActivity(),
             // Fix: On legacy Android versions (5-7) / Amlogic SoC, dynamically adding SurfaceView
             // after onCreate/onResume leaves the display surface unattached (window.innerWidth == 0).
             // A delayed REORDER_TO_FRONT pulse forces WindowManager to bind the surface.
-            Handler(Looper.getMainLooper()).postDelayed({
+            surfacePulseHandler.postDelayed({
+                // In the background the surface is bound on return; don't pull the app to front
+                if (!lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) return@postDelayed
                 try {
                     val intent = Intent(this, MainActivity::class.java).apply {
                         addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
+                        putExtra(EXTRA_SURFACE_PULSE, true)
                     }
                     startActivity(intent)
                 } catch (ignored: Throwable) {
@@ -979,14 +987,27 @@ class MainActivity : BaseActivity(),
         logDebug("onXWalkInitStarted()")
     }
 
+    /**
+     * XWalk initialization is process-wide and outlives the activity that started it. While it runs,
+     * initAsync() of a newer activity is refused, so hand the turn over to that activity instead of
+     * building a browser nobody will destroy.
+     */
+    private fun skipXWalkCallback(): Boolean {
+        if (lifecycle.currentState != Lifecycle.State.DESTROYED) return false
+        instance?.get()?.mXWalkInitializer?.initAsync()
+        return true
+    }
+
     override fun onXWalkInitCancelled() {
         logDebug("onXWalkInitCancelled()")
+        if (skipXWalkCallback()) return
         // Perform error handling here
         finish()
     }
 
     override fun onXWalkInitFailed() {
         logDebug("onXWalkInitFailed()")
+        if (skipXWalkCallback()) return
         if (mXWalkUpdater == null) {
             mXWalkUpdater = MyXWalkUpdater(this, this)
         }
@@ -996,6 +1017,7 @@ class MainActivity : BaseActivity(),
 
     override fun onXWalkInitCompleted() {
         logDebug("onXWalkInitCompleted() isXWalkReady: ${mXWalkInitializer?.isXWalkReady}")
+        if (skipXWalkCallback()) return
         if (mXWalkInitializer?.isXWalkReady == true) {
             useCrossWalk()
         }
