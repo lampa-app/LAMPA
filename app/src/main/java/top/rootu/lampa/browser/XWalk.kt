@@ -32,6 +32,7 @@ class XWalk(override val mainActivity: MainActivity, override val viewResId: Int
                         if (failingUrl.toString().trimEnd('/')
                                 .equals(MainActivity.LAMPA_URL, true)
                         ) {
+                            mainActivity.onBrowserPageFailed()
                             val reason = App.context.getNetworkErrorString(description.toString())
                             val msg =
                                 "${view?.context?.getString(R.string.download_failed_message)} ${MainActivity.LAMPA_URL} – $reason"
