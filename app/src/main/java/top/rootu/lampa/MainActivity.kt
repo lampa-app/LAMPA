@@ -19,6 +19,7 @@ import android.os.Build.VERSION
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import android.util.Log
@@ -150,6 +151,7 @@ class MainActivity : BaseActivity(),
     private var mXWalkInitializer: XWalkInitializer? = null
     private var browser: Browser? = null
     private var browserInitComplete = false
+    private var recreateOnResume = false // the browser died while we were in the background
     private var isMenuVisible = false
     private var isPlayerLaunching = false // suppress WebView pauseTimers while our external player is open
     private lateinit var loaderView: LottieAnimationView
@@ -255,6 +257,8 @@ class MainActivity : BaseActivity(),
         )
         private val URL_PATTERN = Pattern.compile(URL_REGEX)
         private val listenerMutex = Mutex()
+        private const val RENDERER_CRASH_INTERVAL = 30_000L // ms
+        private var lastRendererCrash = 0L
 
         // Properties
         var LAMPA_URL: String = ""
@@ -353,6 +357,31 @@ class MainActivity : BaseActivity(),
             }
         }
         keptReports.values.toList().also { keptReports.clear() }.forEach(::handleJustPlusReport)
+        // Last: JS calls made above are queued and run in the new page
+        if (recreateOnResume) {
+            recreateOnResume = false
+            recreate()
+        }
+    }
+
+    /**
+     * The WebView renderer was killed (usually low memory behind a player) or crashed.
+     * The new activity loads the page again, in the background only when the user returns.
+     *
+     * @return false to let the system kill the app: the page crashes the renderer over and over
+     */
+    fun onBrowserGone(crashed: Boolean): Boolean {
+        browserInitComplete = false // from now on JS calls are queued
+        browser = null
+        if (crashed) {
+            val now = SystemClock.elapsedRealtime()
+            val again = lastRendererCrash != 0L && now - lastRendererCrash < RENDERER_CRASH_INTERVAL
+            lastRendererCrash = now
+            if (again) return false
+        }
+        if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) recreate()
+        else recreateOnResume = true
+        return true
     }
 
     override fun onPause() {

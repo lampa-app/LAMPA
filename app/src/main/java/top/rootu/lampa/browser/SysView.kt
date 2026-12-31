@@ -12,6 +12,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.webkit.ConsoleMessage
 import android.webkit.JsResult
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.SslErrorHandler
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
@@ -86,6 +87,20 @@ class SysView(override val mainActivity: MainActivity, override val viewResId: I
             override fun onPageFinished(view: WebView, url: String) {
                 super.onPageFinished(view, url)
                 mainActivity.onBrowserPageFinished(view, url)
+            }
+
+            // Without this the system kills the whole app together with the renderer
+            @RequiresApi(Build.VERSION_CODES.O)
+            override fun onRenderProcessGone(
+                view: WebView,
+                detail: RenderProcessGoneDetail
+            ): Boolean {
+                Log.e("SysView", "WebView renderer is gone, crashed: ${detail.didCrash()}")
+                // This WebView is unusable now, it can only be removed and destroyed
+                isDestroyed = true
+                (view.parent as? ViewGroup)?.removeView(view)
+                view.destroy()
+                return mainActivity.onBrowserGone(detail.didCrash())
             }
 
             // https://developer.android.com/reference/android/webkit/WebViewClient#shouldOverrideUrlLoading(android.webkit.WebView,%20java.lang.String)
@@ -372,7 +387,8 @@ class SysView(override val mainActivity: MainActivity, override val viewResId: I
 
     @RequiresApi(Build.VERSION_CODES.KITKAT)
     override fun evaluateJavascript(script: String, resultCallback: (String) -> Unit) {
-        browser?.evaluateJavascript(script, resultCallback)
+        if (!isDestroyed) // late HTTP replies may come after destroy()
+            browser?.evaluateJavascript(script, resultCallback)
     }
 
     override fun clearCache(includeDiskFiles: Boolean) {
