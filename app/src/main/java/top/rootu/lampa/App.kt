@@ -93,6 +93,8 @@ class App : MultiDexApplication() {
 
     override fun onCreate() {
         super.onCreate()
+        // Before any activity exists: changing it in a created one makes AppCompat recreate it
+        AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_YES)
         // setup applicationContext
         appContext = applicationContext.setLanguage()
         // ensure resources are properly initialized
