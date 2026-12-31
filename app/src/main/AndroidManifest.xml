@@ -91,7 +91,7 @@
         <activity
             android:name=".MainActivity"
             android:allowTaskReparenting="true"
-            android:configChanges="keyboard|keyboardHidden|orientation|screenSize"
+            android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenLayout|screenSize|smallestScreenSize|uiMode"
             android:exported="true"
             android:launchMode="singleTop">
             <intent-filter>
