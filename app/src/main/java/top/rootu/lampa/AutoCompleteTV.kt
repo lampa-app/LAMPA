@@ -9,6 +9,7 @@ import android.text.InputType
 import android.util.AttributeSet
 import android.view.ViewGroup
 import android.view.inputmethod.InputMethodManager
+import android.widget.ArrayAdapter
 import android.widget.AutoCompleteTextView
 import android.widget.ListPopupWindow
 import android.widget.ListView
@@ -98,7 +99,8 @@ class AutoCompleteTV @JvmOverloads constructor(
             val url = adapter.getItem(position) as String?
             if (!url.isNullOrEmpty()) {
                 view.context.remUrlHistory(url) // update Prefs
-                MainActivity.urlAdapter.remove(url) // update GUI
+                @Suppress("UNCHECKED_CAST")
+                (adapter as? ArrayAdapter<String>)?.remove(url) // update GUI
             }
             true
         }
