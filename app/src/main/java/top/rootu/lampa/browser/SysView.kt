@@ -255,6 +255,7 @@ class SysView(override val mainActivity: MainActivity, override val viewResId: I
                     if (request.url.toString().trimEnd('/')
                             .equals(MainActivity.LAMPA_URL, true)
                     ) {
+                        mainActivity.onBrowserPageFailed()
                         view.loadUrl("about:blank")
                         // net::ERR_NAME_NOT_RESOLVED [-2]
                         // net::ERR_TIMED_OUT [-8]
@@ -286,6 +287,7 @@ class SysView(override val mainActivity: MainActivity, override val viewResId: I
             ) {
                 debugLog("ERROR $errorCode $description on load $failingUrl")
                 if (failingUrl.toString().trimEnd('/').equals(MainActivity.LAMPA_URL, true)) {
+                    mainActivity.onBrowserPageFailed()
                     view?.loadUrl("about:blank")
                     val reason = App.context.getNetworkErrorString(description.toString())
                     val msg =

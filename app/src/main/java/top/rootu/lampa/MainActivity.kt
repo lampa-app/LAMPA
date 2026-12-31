@@ -152,6 +152,9 @@ class MainActivity : BaseActivity(),
     private var browserInitComplete = false
     private var isMenuVisible = false
     private var isPlayerLaunching = false // suppress WebView pauseTimers while our external player is open
+    private var isPageLoaded = false // a real page, not the about:blank shown on a load error
+    private var isLoadFailed = false // onBrowserPageFinished() comes for a failed page as well
+    private var isIntentHandled = false // the current intent was already passed to Lampa
     private lateinit var loaderView: LottieAnimationView
     private lateinit var resultLauncher: ActivityResultLauncher<Intent>
     private lateinit var speechLauncher: ActivityResultLauncher<Intent>
@@ -181,6 +184,7 @@ class MainActivity : BaseActivity(),
         private const val RESULT_VIMU_ENDED = 2
         private const val RESULT_VIMU_START = 3
         private const val RESULT_VIMU_ERROR = 4
+        private const val STATE_INTENT_HANDLED = "intent_handled"
         private const val JS_SUCCESS = "SUCCESS"
         private const val JS_FAILURE = "FAILED"
         private const val IP4_DIG = "([01]?\\d?\\d|2[0-4]\\d|25[0-5])"
@@ -297,6 +301,9 @@ class MainActivity : BaseActivity(),
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // A recreated activity gets the same intent again, and so does one reopened from Recents.
+        isIntentHandled = savedInstanceState?.getBoolean(STATE_INTENT_HANDLED)
+            ?: (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0)
         LAMPA_URL = appUrl
         SELECTED_PLAYER = appPlayer
         keepPlayerConnection = playerKeepConnection
@@ -325,8 +332,24 @@ class MainActivity : BaseActivity(),
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent) // getIntent() should always return the most recent
-        logDebug("onNewIntent() processIntent")
-        processIntent(intent)
+        isIntentHandled = false
+        // Until the page is there, leave the intent to onBrowserPageFinished().
+        // The menu command does not need the page.
+        if (isPageLoaded || intent.hasExtra("cmd")) {
+            logDebug("onNewIntent() processIntent")
+            handleIntentOnce()
+        }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(STATE_INTENT_HANDLED, isIntentHandled)
+    }
+
+    private fun handleIntentOnce(delay: Long = 0) {
+        if (isIntentHandled) return
+        isIntentHandled = true
+        processIntent(intent, delay)
     }
 
     override fun onResume() {
@@ -447,8 +470,16 @@ class MainActivity : BaseActivity(),
         }
     }
 
+    /** The Lampa page itself failed to load: keep the intent for the next attempt. */
+    fun onBrowserPageFailed() {
+        isLoadFailed = true
+    }
+
     override fun onBrowserPageFinished(view: ViewGroup, url: String) {
         logDebug("onBrowserPageFinished url: $url")
+        val isBlank = url == "about:blank" // it replaces a page that failed to load
+        isPageLoaded = !isBlank && !isLoadFailed
+        if (isBlank) isLoadFailed = false
         // Restore Lampa settings and reload if migrate flag set
         if (migrate) {
             migrateSettings()
@@ -469,7 +500,7 @@ class MainActivity : BaseActivity(),
             // 1s delay after deep link to load content and after storage listener setup
             val waitDelay = 1000L
             // Lazy Load Intent
-            processIntent(intent, waitDelay)
+            if (isPageLoaded) handleIntentOnce(waitDelay)
             lifecycleScope.launch {
                 listenerCleanupAndSetup()
                 delay(waitDelay.milliseconds)
@@ -1957,6 +1988,7 @@ class MainActivity : BaseActivity(),
         LAMPA_URL = input?.text.toString()
         if (isValidUrl(LAMPA_URL)) {
             Log.d(TAG, "URL '$LAMPA_URL' is valid")
+            isLoadFailed = false
             if (appUrl != LAMPA_URL) {
                 appUrl = LAMPA_URL
                 addUrlHistory(LAMPA_URL)
