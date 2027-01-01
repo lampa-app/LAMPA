@@ -214,7 +214,8 @@ class MainActivity : BaseActivity(),
             "net.gtvbox.vimu",         // Legacy
         )
         private val DDD_PLAYER_PACKAGES = setOf(
-            "top.rootu.dddplayer"
+            "top.rootu.dddplayer",
+            "io.github.edembey.dddplayer", // DDD Player Plus, fork
         )
 		private val KODI_PACKAGES = setOf(
 			"org.xbmc.kodi",
